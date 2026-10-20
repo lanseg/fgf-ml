@@ -40,7 +40,7 @@ def rasterize_tile(tile, img_size=224):
 
 def pipeline(baseTile: tilesource.Tile) -> list[tilesource.Tile]:
     start = time.time()
-    sliced = tilesource.slice_by_type(baseTile)
+    sliced = tilesource.slice_by_type(baseTile)Z
     buildings = filter(lambda tile: "building" in tile.objects[0].tags, sliced)
     united = map(augment.unite_tile, buildings)
     variants = list(chain.from_iterable(map(augment.variants, united)))
@@ -48,7 +48,7 @@ def pipeline(baseTile: tilesource.Tile) -> list[tilesource.Tile]:
     logger.info(
         "augmented tile %s in %d seconds: variants=%d", baseTile, time.time() - start, count_before
     )
-    variants = list(filter(lambda tile: len(tile.objects) < 4, variants))
+    variants = list(filter(lambda tile: len(tile.objects) == 3, variants))
     logger.info(
         "reduced number of variants for %s from %d to %d", baseTile, count_before, len(variants)
     )
@@ -89,6 +89,7 @@ if __name__ == "__main__":
     generator = clip.CLIPEmbeddingGenerator()
     index = storage.Storage(pathlib.Path(args.index), generator.embedding_dim)
 
+    root_dir = Path("debug/variants")
     with Pool(nproc) as p:
         baseTiles = tilesource.from_db(args.db_path, args.tile_size_km, args.border_size_km, bounds)
 
@@ -99,7 +100,18 @@ if __name__ == "__main__":
         ):
             start = time.time()
             imgs = [rasterize_tile(v, img_size) for v in tiles]
+            for img, tile in zip(imgs, tiles):
+                debug_dir = root_dir / f"{tile.x}_{tile.y}_{tile.zoom}"
+                debug_dir.mkdir(parents=True, exist_ok=True)
+                img_path = debug_dir / "input.png"
+                while img_path.exists():
+                    img_path = debug_dir / f"input_{int(time.time())}.png"
+                img.save(str(img_path))
+
             logger.info("generated rasters for tiles %s... %s", tiles[0], tiles[-1])
+            i += len(tiles)
+            continue
+
             embs = generator.generate_batch_embeddings(imgs)
             logger.info("generated embeddings for tiles %s... %s", tiles[0], tiles[-1])
             for tile, emb in zip(tiles, embs):
@@ -114,4 +126,5 @@ if __name__ == "__main__":
                 tiles[0],
                 tiles[-1],
             )
+    print("HERE", i)
     index.flush()

@@ -12,6 +12,7 @@ areas=(
     [swiss]="5.4467010850356266,47.73248844856869,11.4152400783939,45.864502976445976"
     [regression_hongg]="8.476725,47.41367,8.486295,47.407731"
     [adliswil_home]="8.524897,47.315057,8.53097,47.311013"
+    [zurich_hb]="8.54496,47.379667,8.533287,47.375366"
 )
 requested_area="${1:-}"
 if [[ -z "$requested_area" || ! -v areas[$requested_area] ]]; then
@@ -25,7 +26,7 @@ echo "Processing area: $requested_area, bounds: $bounds"
 mkdir -p "./indices/$requested_area"
 python index/main.py  \
     --tile_size_km 0.2   \
-    --border_size_km 0.1 \
+    --border_size_km 0.05 \
     --bounds $bounds \
     data/osm/switzerland-latest.duckdb \
     ./indices/$requested_area 2>&1 | tee "./indices/$requested_area.log"
