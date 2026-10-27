@@ -1,19 +1,13 @@
 import argparse
-import atexit
-import faulthandler
 import logging
 import pathlib
 import sys
 import time
-import tracemalloc
 from itertools import batched, chain
 from multiprocessing import Pool, cpu_count
 from pathlib import Path
 
-import cv2
-import numpy as np
 import shapely
-from PIL import Image
 
 import augment
 import clip
@@ -63,10 +57,6 @@ class ShapeParser(argparse.Action):
     def __call__(self, parser, namespace, values, option_string=None):
         values = shapely.box(*map(float, values.split(",")))
         setattr(namespace, self.dest, values)
-
-def parseBounds(*args, **kwargs):
-    """Parse bounds from a string of four comma-separated floats."""
-    print("Parsing bounds:", args, kwargs)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Generate tile stream tiles from the database.")
